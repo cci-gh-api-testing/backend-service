@@ -1,0 +1,49 @@
+version: 2.1
+
+jobs:
+  build:
+    docker:
+      - image: cimg/base:current
+    steps:
+      - checkout
+      - run:
+          name: Build
+          command: echo "Building backend-service... DB_HOST=${DB_HOST:-not_set}"
+  test:
+    docker:
+      - image: cimg/base:current
+    steps:
+      - checkout
+      - run:
+          name: Run tests
+          command: |
+            echo "Running tests..."
+            echo "API_KEY is set: ${API_KEY:+yes}"
+            echo "SECRET_TOKEN is set: ${SECRET_TOKEN:+yes}"
+            echo "All tests passed"
+  deploy:
+    docker:
+      - image: cimg/base:current
+    steps:
+      - checkout
+      - run:
+          name: Deploy
+          command: echo "Deploying to ${DEPLOY_ENV:-staging}"
+
+workflows:
+  build-test-deploy:
+    jobs:
+      - build:
+          context: shared-secrets
+      - test:
+          context:
+            - shared-secrets
+            - backend-secrets
+          requires:
+            - build
+      - deploy:
+          requires:
+            - test
+          filters:
+            branches:
+              only: main
